@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SMART SBNP - Beta Version 1.1</title>
+    <title>SMART SBNP - Beta Version 1.2</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -40,7 +40,7 @@
             <div>
                 <div class="flex items-center gap-3 mb-1">
                     <h1 class="text-xl md:text-2xl font-bold tracking-wide text-white">SMART SBNP MONITORING</h1>
-                    <span class="bg-blue-600/30 text-blue-400 text-xs px-2 py-1 rounded font-semibold border border-blue-600/50">BETA v1.0</span>
+                    <span class="bg-blue-600/30 text-blue-400 text-xs px-2 py-1 rounded font-semibold border border-blue-600/50">BETA v1.2</span>
                 </div>
                 <div class="text-blue-300 text-xs font-semibold mb-1 tracking-wider">DISTRIK NAVIGASI TIPE A KELAS III TANJUNG INTAN</div>
                 <div class="text-textmuted text-sm">Unit ID: <span class="text-blue-300 font-medium">DSI 4108</span> <span class="mx-2">|</span> Lokasi: <span class="text-blue-300 font-medium">Pelampung Suar 18</span></div>
@@ -133,12 +133,12 @@
             <h2 class="text-blue-400 font-semibold flex items-center gap-2 mb-6"><i class="fas fa-sliders-h"></i> STATUS SYSTEM & SECURITY</h2>
             <div class="flex flex-col gap-4">
                 
+                <!-- Kontrol Mode Kedipan -->
                 <div class="border border-cardborder p-4 rounded-lg bg-darkbg/50">
                     <div class="flex items-center gap-2 mb-3">
                         <i class="far fa-lightbulb text-yellow-400"></i>
                         <span class="text-gray-300">Mode Lampu LED:</span>
                     </div>
-                    <!-- Dropdown yang langsung mengirim data ke Firebase saat diubah -->
                     <select id="mode-select" onchange="ubahModeLampu(this.value)" class="w-full bg-cardbg border border-blue-500/50 text-blue-400 text-sm rounded-lg p-2.5 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer">
                         <option value="0">MATI (OFF)</option>
                         <option value="1">MENYALA TERUS</option>
@@ -147,6 +147,22 @@
                         <option value="4">FL 0.5T - 2.5G</option>
                         <option value="5">FL 1.0T - 3.0G</option>
                     </select>
+                </div>
+
+                <!-- Kontrol Intensitas Cahaya (70% / 100%) -->
+                <div class="border border-cardborder p-4 rounded-lg bg-darkbg/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-gray-300 flex items-center gap-2"><i class="fas fa-adjust text-amber-400"></i> Intensitas Cahaya:</span>
+                        <span id="intensity-label" class="text-xs font-semibold text-blue-400">100%</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-int-70" type="button" onclick="ubahIntensitas(70)" class="py-2 rounded-lg text-xs font-semibold border border-cardborder bg-cardbg text-textmuted hover:border-blue-500/50 transition">
+                            70% (Hemat)
+                        </button>
+                        <button id="btn-int-100" type="button" onclick="ubahIntensitas(100)" class="py-2 rounded-lg text-xs font-semibold border border-blue-500 bg-blue-600/30 text-blue-300 transition">
+                            100% (Maksimal)
+                        </button>
+                    </div>
                 </div>
 
                 <div class="flex justify-between items-center border border-cardborder p-3 rounded-lg bg-darkbg/50">
@@ -214,7 +230,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
     <script>
-        // Konfigurasi Firebase Anda yang sesuai dengan ESP32
+        // Konfigurasi Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyAKMyJWYI3VOjO2BeizafU7WGjkAECNjpM",
             databaseURL: "https://trial-iot-37b7e-default-rtdb.asia-southeast1.firebasedatabase.app"
@@ -222,27 +238,57 @@
 
         // Inisialisasi Firebase
         firebase.initializeApp(firebaseConfig);
-        const dbRef = firebase.database().ref('mode');
+        const modeRef = firebase.database().ref('mode');
+        const intensityRef = firebase.database().ref('intensity');
 
-        // Fungsi yang dipanggil saat opsi dropdown diubah di web
+        // Kirim perubahan mode kedipan ke Firebase
         function ubahModeLampu(val) {
-            dbRef.set(parseInt(val))
-                .then(() => {
-                    console.log("Mode berhasil diubah ke: " + val);
-                })
-                .catch((error) => {
-                    console.error("Gagal mengubah mode: ", error);
-                });
+            modeRef.set(parseInt(val))
+                .then(() => console.log("Mode berhasil diubah ke: " + val))
+                .catch((error) => console.error("Gagal mengubah mode: ", error));
         }
 
-        // Sinkronisasi otomatis nilai dropdown dengan database secara real-time
-        dbRef.on('value', (snapshot) => {
+        // Kirim perubahan intensitas (70 atau 100) ke Firebase
+        function ubahIntensitas(val) {
+            intensityRef.set(parseInt(val))
+                .then(() => console.log("Intensitas berhasil diubah ke: " + val + "%"))
+                .catch((error) => console.error("Gagal mengubah intensitas: ", error));
+        }
+
+        // Perbarui tampilan tombol aktif intensitas
+        function updateIntensityUI(val) {
+            const label = document.getElementById('intensity-label');
+            const btn70 = document.getElementById('btn-int-70');
+            const btn100 = document.getElementById('btn-int-100');
+
+            const activeClass = "py-2 rounded-lg text-xs font-semibold border border-blue-500 bg-blue-600/30 text-blue-300 transition";
+            const inactiveClass = "py-2 rounded-lg text-xs font-semibold border border-cardborder bg-cardbg text-textmuted hover:border-blue-500/50 transition";
+
+            if (val === 70) {
+                btn70.className = activeClass;
+                btn100.className = inactiveClass;
+                if (label) label.textContent = "70%";
+            } else {
+                btn100.className = activeClass;
+                btn70.className = inactiveClass;
+                if (label) label.textContent = "100%";
+            }
+        }
+
+        // Sinkronisasi otomatis dropdown Mode
+        modeRef.on('value', (snapshot) => {
             const modeVal = snapshot.val();
             if (modeVal !== null) {
                 const selectElement = document.getElementById('mode-select');
-                if (selectElement) {
-                    selectElement.value = modeVal;
-                }
+                if (selectElement) selectElement.value = modeVal;
+            }
+        });
+
+        // Sinkronisasi otomatis tombol Intensitas
+        intensityRef.on('value', (snapshot) => {
+            const intVal = snapshot.val();
+            if (intVal !== null) {
+                updateIntensityUI(parseInt(intVal));
             }
         });
 
