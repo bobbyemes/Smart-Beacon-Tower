@@ -98,6 +98,55 @@ function updateUI(mode) {
     case 4: modeName = "FL 0.5T - 2.5G"; color = "#38bdf8"; break;
     case 5: modeName = "FL 1.0T - 3.0G"; color = "#38bdf8"; break;
   }
+  
+// ... kode bagian atas tetap sama seperti app.js Anda[cite: 5]
+
+const modeStatusText = document.getElementById("modeStatusText");
+const modeIndicator = document.getElementById("modeIndicator");
+const modeButtons = document.querySelectorAll(".btn-cmd");
+const intensityButtons = document.querySelectorAll(".btn-intensity");
+const intensityStatusText = document.getElementById("intensityStatusText");
+
+// ... fungsi loginBtn, logoutBtn, onAuthStateChanged tetap sama[cite: 5]
+
+function startListeners() {
+  
+  // 1. Membaca Status "/mode" dari Firebase secara Realtime
+  onValue(ref(db, "/mode"), (snapshot) => {
+    let currentMode = snapshot.val();
+    if (currentMode === null) currentMode = 0;
+    updateUI(currentMode);
+  });
+
+  // 2. Membaca Status "/intensity" dari Firebase secara Realtime
+  onValue(ref(db, "/intensity"), (snapshot) => {
+    let currentInt = snapshot.val();
+    if (currentInt === null) currentInt = 100;
+    if (intensityStatusText) {
+      intensityStatusText.textContent = `${currentInt}%`;
+    }
+    intensityButtons.forEach((btn) => {
+      const val = parseInt(btn.getAttribute("data-intensity"));
+      btn.classList.toggle("active", val === currentInt);
+    });
+  });
+
+  // 3. Aksi pada ke-6 tombol Mode Kedipan
+  modeButtons.forEach((btn) => {
+    btn.onclick = () => {
+      let modeDipilih = parseInt(btn.getAttribute("data-mode"));
+      set(ref(db, "/mode"), modeDipilih);
+    };
+  });
+
+  // 4. Aksi pada tombol Intensitas (70% / 100%)
+  intensityButtons.forEach((btn) => {
+    btn.onclick = () => {
+      let intDipilih = parseInt(btn.getAttribute("data-intensity"));
+      set(ref(db, "/intensity"), intDipilih);
+    };
+  });
+}
 
   // Terapkan ke HTML
   modeStatusText.textContent = modeName;
